@@ -69,12 +69,21 @@ export function kgM2Muro(m: Muro, p: Parametros): number {
   return caraPesada(m, p)?.kgM2 ?? 0
 }
 
+export function nombreCara(m: Muro, cara: 'A' | 'B'): string {
+  const nombre = cara === 'A' ? m.caraA : m.caraB
+  const detalle = (cara === 'A' ? m.especialA : m.especialB).trim().toUpperCase()
+  if (nombre !== 'ESPECIAL') return nombre
+  return detalle ? `ESPECIAL (${detalle})` : 'ESPECIAL'
+}
+
 export function acabadoCorto(m: Muro): string {
-  return m.caraA === m.caraB ? m.caraA : `${m.caraA} / ${m.caraB}`
+  const a = nombreCara(m, 'A'), b = nombreCara(m, 'B')
+  return a === b ? a : `${a} / ${b}`
 }
 
 export function acabadoLargo(m: Muro): string {
-  return m.caraA === m.caraB ? `${m.caraA} POR AMBOS LADOS` : `${m.caraA} POR UN LADO Y ${m.caraB} POR EL OTRO`
+  const a = nombreCara(m, 'A'), b = nombreCara(m, 'B')
+  return a === b ? `${a} POR AMBOS LADOS` : `${a} POR UN LADO Y ${b} POR EL OTRO`
 }
 
 export function tiposDePanel(n: number): TipoPanel[] {
@@ -113,6 +122,7 @@ export function calcularMuro(m: Muro, p: Parametros): CalculoMuro {
   const semanas = Math.ceil(dias / 5)
 
   if (!material(m.caraA, p) || !material(m.caraB, p)) avisos.push('Falta el peso de uno de los materiales de las caras.')
+  for (const cara of ['A', 'B'] as const) if ((cara === 'A' ? m.caraA : m.caraB) === 'ESPECIAL' && !(cara === 'A' ? m.especialA : m.especialB).trim()) avisos.push(`Cara ${cara} es ESPECIAL: escribí sus especificaciones.`)
   const modelo = modeloDeAltura(m.alto, p)
   if (n > 0 && anchoPanel > p.anchoExtendido) avisos.push(`El panel queda de ${anchoPanel} cm; el máximo es ${p.anchoExtendido}. Poné más paneles.`)
   else if (n > 0 && anchoPanel > p.anchoMaximo) notas.push(`Panel de ${anchoPanel} cm: pasa de ${p.anchoMaximo} (rango normal), se acepta hasta ${p.anchoExtendido}.`)

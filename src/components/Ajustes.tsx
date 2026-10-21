@@ -25,6 +25,7 @@ const TECNICOS: [Numerico, string, string?][] = [
 const COTIZACION: [Numerico, string, string?][] = [
   ['factorM2', 'Factor de m² a cobrar', '1 = largo × alto redondeado hacia arriba, como las cotizaciones'],
   ['repelentePieza', 'Repelente anti manchas ($ por pieza)'],
+  ['retardanteM2', 'Retardante al fuego ($ por m²)'],
   ['fleteBase', 'Flete especial por defecto ($)'],
   ['iva', 'IVA', '0.16 = 16%'],
   ['kgM2Embarque', 'Peso de embarque (kg/m²)'],

@@ -1,4 +1,4 @@
-import { calcularMuro, material, metros, NOMBRE_PANEL, type CalculoMuro, type TipoPanel } from './calculo'
+import { calcularMuro, material, metros, NOMBRE_PANEL, nombreCara, type CalculoMuro, type TipoPanel } from './calculo'
 import type { Muro, Parametros } from './types'
 
 export type Relleno = 'muro' | 'panel' | 'guardado' | 'riel' | 'ptr' | 'losa' | 'lengueta' | 'lenguetaC' | 'blanco' | 'nucleo'
@@ -99,7 +99,8 @@ function tinte(nombre: string, p: Parametros): string {
 }
 
 export function textoAcabado(m: Muro): string[] {
-  if (m.caraA !== m.caraB) return [`CARA A: ${m.caraA}`, `CARA B: ${m.caraB}`]
+  const a = nombreCara(m, 'A'), b = nombreCara(m, 'B')
+  if (a !== b) return [`CARA A: ${m.caraA}`, `CARA B: ${m.caraB}`]
   return [m.caraA === 'TELA' ? 'TAPIZADO EN TELA' : m.caraA, 'POR AMBOS', 'LADOS']
 }
 
@@ -146,8 +147,8 @@ export function vistaPlanta(m: Muro, p: Parametros): Vista {
   f.push({ t: 'cota', x1: lx, y1: yc, x2: lx + lw, y2: yc, off: 14, texto: metros(lw), titulo: 'LENGÜETA' })
   const medio = d.paneles[Math.floor(d.paneles.length / 2)]
   if (medio) {
-    f.push({ t: 'texto', x: medio.x + medio.w / 2, y: -e / 2, s: [`CARA A: ${m.caraA}${m.areaA ? ' HACIA ' + m.areaA.toUpperCase() : ''}`], tam: 1.8, ancla: 'middle', color: 'gris', dy: -1.4 })
-    f.push({ t: 'texto', x: medio.x + medio.w / 2, y: e / 2, s: [`CARA B: ${m.caraB}${m.areaB ? ' HACIA ' + m.areaB.toUpperCase() : ''}`], tam: 1.8, ancla: 'middle', color: 'gris', dy: 2 })
+    f.push({ t: 'texto', x: medio.x + medio.w / 2, y: -e / 2, s: [`CARA A: ${nombreCara(m, 'A')}${m.areaA ? ' HACIA ' + m.areaA.toUpperCase() : ''}`], tam: 1.8, ancla: 'middle', color: 'gris', dy: -1.4 })
+    f.push({ t: 'texto', x: medio.x + medio.w / 2, y: e / 2, s: [`CARA B: ${nombreCara(m, 'B')}${m.areaB ? ' HACIA ' + m.areaB.toUpperCase() : ''}`], tam: 1.8, ancla: 'middle', color: 'gris', dy: 2 })
   }
   f.push({ t: 'cota', x1: 0, y1: yc, x2: L, y2: yc, off: 23, texto: metros(L), titulo: 'LONGITUD MURO' })
   return {

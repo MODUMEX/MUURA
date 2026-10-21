@@ -1,5 +1,4 @@
 import { DETALLE_PANEL, DETALLE_PROPORCION, ESPARRAGO, ESPARRAGO_PROPORCION, LOGO_MUURA, LOGO_PROPORCION } from './assets/imagenes'
-import { GUARDADOS } from './assets/guardados'
 import { acabadoCorto, acabadoLargo, calcularMuro, metros, NOMBRE_PANEL } from './calculo'
 import { COLORES, encajar, escalaTexto, vistaAlzado, vistaGuardado, vistaPlanta, type Marco, type Vista } from './dibujo'
 import { trazarVista, type Lienzo } from './render'
@@ -65,17 +64,14 @@ function hojaPlanta(l: Lienzo, p: Parametros, m: Muro): void {
   vista(l, vistaPlanta(m, p), mp, 1, `PLANO GENERAL - ${m.nombre.toUpperCase()}`)
   const mg: Marco = { x: 14, y: 111, w: 136, h: 66 }
   marcoPunteado(l, mg)
-  vista(l, vistaGuardado(m, p), mg, 2, `ÁREA DE GUARDADO (TIPO ${m.tipoGuardado})`, 1.2)
+  vista(l, vistaGuardado(m, p), mg, 2, 'ÁREA DE GUARDADO', 1.2)
   const fin = tablaPesos(l, 158, 114, m, p)
-  l.texto(158, fin + 6, `ACABADO: ${acabadoLargo(m)}`, 2.6, NEGRO, 'start')
-  l.texto(158, fin + 11, `PESO X PANEL: ${Math.round(c.pesoPanel)} KG (${c.kgM2.toFixed(2)} KG/M²)`, 2.6, NEGRO, 'start')
-  l.texto(158, fin + 17, `CARGA PUNTUAL DE ÁREA DE GUARDADO: ${c.cargaPuntual} KG (${c.piezas.length} PANELES)`, 2.8, COLORES.rojo, 'start')
-  c.avisos.forEach((a, i) => l.texto(158, fin + 22 + i * 3.6, `AVISO: ${a}`, 2.2, COLORES.rojo, 'start'))
-  const img = GUARDADOS[m.tipoGuardado - 1]
-  if (img) {
-    l.imagen(img, 255, fin + 2, 28, 28 * (136 / 175))
-    l.texto(269, fin + 2 + 28 * (136 / 175) + 3, `ALMACENAMIENTO TIPO ${m.tipoGuardado}`, 1.7, NEGRO, 'middle')
-  }
+  const renglones = partir(`ACABADO: ${acabadoLargo(m)}`, 72)
+  renglones.forEach((t, i) => l.texto(158, fin + 6 + i * 3.6, t, 2.6, NEGRO, 'start'))
+  const extra = (renglones.length - 1) * 3.6
+  l.texto(158, fin + 11 + extra, `PESO X PANEL: ${Math.round(c.pesoPanel)} KG (${c.kgM2.toFixed(2)} KG/M²)`, 2.6, NEGRO, 'start')
+  l.texto(158, fin + 17 + extra, `CARGA PUNTUAL DE ÁREA DE GUARDADO: ${c.cargaPuntual} KG (${c.piezas.length} PANELES)`, 2.8, COLORES.rojo, 'start')
+  c.avisos.forEach((a, i) => l.texto(158, fin + 22 + extra + i * 3.6, `AVISO: ${a}`, 2.2, COLORES.rojo, 'start'))
 }
 
 function tablaPesos(l: Lienzo, x: number, y: number, m: Muro, p: Parametros): number {
@@ -199,4 +195,17 @@ export function fechaLarga(iso: string): string {
   const [a, m, d] = iso.split('-').map(Number)
   if (!a || !m || !d) return iso
   return `${String(d).padStart(2, '0')} DE ${MESES[m - 1]} ${a}`
+}
+
+function partir(texto: string, max: number): string[] {
+  const salida: string[] = []
+  let actual = ''
+  for (const palabra of texto.split(' ')) {
+    if (actual && (actual + ' ' + palabra).length > max) {
+      salida.push(actual)
+      actual = palabra
+    } else actual = actual ? actual + ' ' + palabra : palabra
+  }
+  if (actual) salida.push(actual)
+  return salida
 }

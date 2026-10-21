@@ -111,6 +111,18 @@ export function cotizar(pr: Proyecto, p: Parametros): Cotizacion {
         importe: r2(c.m2 * (repelente ?? 0)),
         falta: p.repelentePieza <= 0 ? 'El repelente no tiene precio (se carga en Precios y parámetros)' : repelente === null ? 'Falta el tipo de cambio para el repelente' : undefined,
       })
+    const retardante = convertir(p.retardanteM2, pr, p)
+    if (mu.retardante)
+      partidas.push({
+        codigo: '',
+        concepto: 'RETARDANTE AL FUEGO',
+        descripcion: '',
+        cantidad: c.m2,
+        unidad: 'M2',
+        precio: retardante ?? 0,
+        importe: r2(c.m2 * (retardante ?? 0)),
+        falta: p.retardanteM2 <= 0 ? 'El retardante al fuego no tiene precio (se carga en Precios y parámetros)' : retardante === null ? 'Falta el tipo de cambio para el retardante' : undefined,
+      })
     secciones.push({ titulo: `MURO MOVIL (${mu.nombre.toUpperCase()})`, partidas, subtotal: 0 })
   }
 

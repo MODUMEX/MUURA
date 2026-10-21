@@ -6,7 +6,6 @@ import { convertir, cotizar, dinero, textoSemanas, tipoCambio, tramoInstalacion 
 import { nombreArchivo, pdfCotizacion, pdfPlanos } from '../exportar/pdf'
 import { hojasDelProyecto } from '../hojas'
 import type { Muro, Parametros, Proyecto } from '../types'
-import { GUARDADOS } from '../assets/guardados'
 import { CampoNumero, Etiqueta } from './Campo'
 import { VistaHoja } from './VistaHoja'
 
@@ -243,8 +242,8 @@ function TarjetaMuro({ m, p, onCambio, onQuitar }: { m: Muro; p: Parametros; onC
         <Etiqueta texto="Largo del muro (m)"><CampoNumero valor={m.largo} escala={100} decimales={3} onCambio={(v) => v && onCambio({ largo: v })} /></Etiqueta>
         <Etiqueta texto="Alto del panel N.B.L (m)"><CampoNumero valor={m.alto} escala={100} decimales={3} onCambio={(v) => v && onCambio({ alto: v })} /></Etiqueta>
         <Etiqueta texto="Número de paneles"><CampoNumero valor={m.paneles} decimales={0} min={1} onCambio={(v) => v && onCambio({ paneles: Math.round(v) })} /></Etiqueta>
-        <Etiqueta texto="Espacio de nivelación (m)" ayuda={`Entre ${metros(p.nivelacionMinima)} y ${metros(p.nivelacionMaxima)} m; estándar ${metros(p.nivelacionEstandar)}`}><CampoNumero valor={m.nivelacion} escala={100} decimales={3} onCambio={(v) => v !== null && onCambio({ nivelacion: v })} /></Etiqueta>
-        <Etiqueta texto="PTR del cliente a (m)" ayuda="En blanco = alto del panel + nivelación"><CampoNumero valor={m.alturaPTR} escala={100} decimales={3} vacio placeholder={metros(c.nivelAlto)} onCambio={(v) => onCambio({ alturaPTR: v })} /></Etiqueta>
+        <Etiqueta texto="Espacio de nivelación (m)" ayuda={`Entre ${metros(p.nivelacionMinima)} y ${metros(p.nivelacionMaxima)} m; estándar ${metros(p.nivelacionEstandar)}`}><CampoNumero valor={m.nivelacion} escala={100} decimales={3} min={p.nivelacionMinima / 100} max={p.nivelacionMaxima / 100} rango={`tiene que estar entre ${metros(p.nivelacionMinima)} y ${metros(p.nivelacionMaxima)} m`} onCambio={(v) => v !== null && onCambio({ nivelacion: v })} /></Etiqueta>
+        <Etiqueta texto="Estructura del cliente (m)" ayuda="Altura del piso al lecho bajo del PTR, IPS o IPR del cliente. En blanco = alto del panel + nivelación"><CampoNumero valor={m.alturaPTR} escala={100} decimales={3} vacio placeholder={metros(c.nivelAlto)} onCambio={(v) => onCambio({ alturaPTR: v })} /></Etiqueta>
         <Etiqueta texto="Área de guardado">
           <select value={m.guardado} onChange={(e) => onCambio({ guardado: e.target.value as Muro['guardado'] })}>
             <option value="der">A la derecha</option>
@@ -263,29 +262,41 @@ function TarjetaMuro({ m, p, onCambio, onQuitar }: { m: Muro; p: Parametros; onC
             {opcionesMaterial(p, m.caraB)}
           </select>
         </Etiqueta>
+        {m.caraA === 'ESPECIAL' && (
+          <Etiqueta texto="Especificaciones de la cara A">
+            <textarea rows={2} value={m.especialA} placeholder="Material, color, proveedor…" onChange={(e) => onCambio({ especialA: e.target.value })} />
+          </Etiqueta>
+        )}
+        {m.caraB === 'ESPECIAL' && (
+          <Etiqueta texto="Especificaciones de la cara B">
+            <textarea rows={2} value={m.especialB} placeholder="Material, color, proveedor…" onChange={(e) => onCambio({ especialB: e.target.value })} />
+          </Etiqueta>
+        )}
         <Etiqueta texto="Línea">
-          <select value={m.linea} onChange={(e) => onCambio({ linea: e.target.value })}>
-            {p.lineas.map((l) => <option key={l.linea} value={l.linea}>Línea {l.linea}</option>)}
-            {!p.lineas.some((l) => l.linea === m.linea) && <option value={m.linea}>Línea {m.linea} (sin precio)</option>}
-          </select>
+          {p.lineas.length <= 1 ? (
+            <div className="dato-fijo">Línea {p.lineas[0]?.linea ?? m.linea}</div>
+          ) : (
+            <select value={m.linea} onChange={(e) => onCambio({ linea: e.target.value })}>
+              {p.lineas.map((l) => <option key={l.linea} value={l.linea}>Línea {l.linea}</option>)}
+            </select>
+          )}
         </Etiqueta>
-        <Etiqueta texto="M² a cobrar" ayuda="En blanco = largo × alto, redondeado hacia arriba"><CampoNumero valor={m.m2Cobrado} vacio placeholder={c.m2Cotizacion.toFixed(2)} onCambio={(v) => onCambio({ m2Cobrado: v })} /></Etiqueta>
+        <div className="campo" title="Largo × alto del muro, redondeado hacia arriba. Es la cantidad que se cobra en la cotización.">
+          <span>M² a cotizar</span>
+          {m.m2Cobrado === null ? (
+            <div className="dato-fijo m2-auto"><span>{c.m2Cotizacion.toFixed(2)}</span><small>{metros(m.largo)} × {metros(m.alto)}</small></div>
+          ) : (
+            <CampoNumero valor={m.m2Cobrado} min={0} onCambio={(v) => v !== null && onCambio({ m2Cobrado: v })} />
+          )}
+          <label className="check-chico"><input type="checkbox" checked={m.m2Cobrado !== null} onChange={(e) => onCambio({ m2Cobrado: e.target.checked ? c.m2Cotizacion : null })} /> Escribir a mano</label>
+        </div>
       </div>
       <div className="rejilla" style={{ marginTop: 8 }}>
         <Etiqueta texto="Ancho del área de guardado (m)" ayuda={`En blanco = ${p.guardadoPorPanel} cm por panel. Conviene dejar espacio entre el último panel y la unión del riel.`}><CampoNumero valor={m.guardadoAncho} escala={100} decimales={3} vacio placeholder={metros(c.piezas.length * p.guardadoPorPanel)} onCambio={(v) => onCambio({ guardadoAncho: v })} /></Etiqueta>
       </div>
-      <div className="tipos-guardado">
-        <span>Tipo de almacenamiento</span>
-        <div>
-          {GUARDADOS.map((src, i) => (
-            <button key={i} type="button" className={m.tipoGuardado === i + 1 ? 'activo' : ''} title={`Tipo ${i + 1}`} onClick={() => onCambio({ tipoGuardado: i + 1 })}>
-              <img src={src} alt={`Almacenamiento tipo ${i + 1}`} />
-            </button>
-          ))}
-        </div>
-      </div>
       <div className="checks">
         <label><input type="checkbox" checked={m.repelente} onChange={(e) => onCambio({ repelente: e.target.checked })} /> Repelente anti manchas</label>
+        <label><input type="checkbox" checked={m.retardante} onChange={(e) => onCambio({ retardante: e.target.checked })} /> Retardante al fuego</label>
         <label><input type="checkbox" checked={m.instalacion} onChange={(e) => onCambio({ instalacion: e.target.checked })} /> Instalación</label>
         <label><input type="checkbox" checked={m.registro} onChange={(e) => onCambio({ registro: e.target.checked })} /> Registro 80×80</label>
       </div>
@@ -312,7 +323,6 @@ function TablaCalculo({ m, p }: { m: Muro; p: Parametros }) {
     ['Paneles + lengüeta', `${c.total} cm`],
     ['Diferencia', `${c.diferencia.toFixed(1)} cm · ${textoDiferencia(c.diferencia)}`],
     ['Modelo (por altura)', c.modelo ?? 'Fuera de los modelos de la ficha'],
-    ['Tipo de almacenamiento', `Tipo ${m.tipoGuardado}`],
     ['Acabado', acabadoLargo(m)],
     ['Peso por panel', `${c.pesoPanel.toFixed(3)} kg (${c.kgM2.toFixed(2)} kg/m²)`],
     ['Peso panel de ajuste', `${c.pesoAjuste.toFixed(3)} kg (+${c.contrapeso} kg de contrapeso)`],

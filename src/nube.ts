@@ -95,6 +95,7 @@ export function completarParametros(g: Partial<Parametros>): Parametros {
     ...p,
     materiales: [...p.materiales, ...faltan].map((x) => ({ ...x, contrapeso: x.contrapeso ?? p.pesoExtraAjuste })),
     lineas: p.lineas.map((l) => ({ ...l, precioUSD: l.precioUSD ?? null })),
+    retardanteM2: p.retardanteM2 ?? 0,
   }
 }
 

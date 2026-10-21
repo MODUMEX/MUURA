@@ -163,3 +163,11 @@ textarea { resize: vertical; }
 .exito { padding: 10px 12px; background: #e8f5e9; color: #1b5e20; border-radius: 6px; }
 button.enlace { background: none; border: none; color: var(--gris); text-decoration: underline; padding: 2px; }
 button:disabled { opacity: 0.5; cursor: default; }
+input.invalido { border-color: var(--rojo); }
+.fuera-de-rango { color: var(--rojo); font-size: 12.5px; }
+.especial textarea { margin-top: 4px; }
+.dato-fijo { padding: 9px 11px; border: 1px solid var(--linea); border-radius: 5px; background: #f6f6f6; color: var(--tinta); font-size: 15px; }
+.m2-auto { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.check-chico { display: flex; align-items: center; gap: 6px; font-size: 12.5px; margin-top: 4px; }
+.check-chico input { width: auto; }
+.dato-fijo small { color: var(--gris); font-size: 12.5px; }

@@ -15,12 +15,15 @@ export interface Muro {
   linea: string
   caraA: string
   caraB: string
+  especialA: string
+  especialB: string
   registro: boolean
   areaA: string
   areaB: string
   guardadoAncho: number | null
   m2Cobrado: number | null
   repelente: boolean
+  retardante: boolean
   instalacion: boolean
 }
 
@@ -102,6 +105,7 @@ export interface Parametros {
   tipoCambio: number | null
   lineas: PrecioLinea[]
   repelentePieza: number
+  retardanteM2: number
   instalacion: TramoInstalacion[]
   fleteBase: number
   kgM2Embarque: number

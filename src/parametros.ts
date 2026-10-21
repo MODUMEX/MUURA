@@ -18,6 +18,7 @@ export const PARAMETROS_BASE: Parametros = {
     { nombre: 'LAMINADO COMPACTO', kgM2: 42, contrapeso: 54, color: '#6f7f8f' },
     { nombre: 'PINTARRÓN', kgM2: 42, contrapeso: 54, color: '#c9d3dc' },
     { nombre: 'LAMINADO PLÁSTICO', kgM2: 42, contrapeso: 54, color: '#9b8f7a' },
+    { nombre: 'ESPECIAL', kgM2: 42, contrapeso: 54, color: '#7a6fa8' },
   ],
   pesoExtraAjuste: 25,
   guardadoPorPanel: 11,
@@ -31,9 +32,9 @@ export const PARAMETROS_BASE: Parametros = {
   tipoCambio: null,
   lineas: [
     { linea: 'A', precioM2: 0, precioUSD: null },
-    { linea: 'C', precioM2: 0, precioUSD: null },
   ],
   repelentePieza: 0,
+  retardanteM2: 0,
   instalacion: [
     {
       hastaM: 3,
