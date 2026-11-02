@@ -66,7 +66,8 @@ igual('Nivelación 20 ok', calcularMuro(muro(757, 288, 7, { nivelacion: 20 }), P
 
 const PF: Parametros = {
   ...P,
-  lineas: [{ linea: 'A', precioM2: 1000, precioUSD: null }],
+  materiales: P.materiales.map((x) => ({ ...x, precioM2: x.nombre === 'TELA' ? 1000 : x.nombre === 'CORCHO' ? 1200 : 0 })),
+  extras: P.extras.map((x) => ({ ...x, precio: x.codigo === 'MM-CE' ? 300 : 0 })),
   repelentePieza: 10,
   instalacion: P.instalacion.map((t) => ({ ...t, precio: 500 })),
 }
@@ -84,7 +85,18 @@ gen.moneda = 'USD'
 igual('USD sin tipo de cambio avisa', cotizar(gen, PF).faltantes.length > 0, true)
 gen.tipoCambio = 20
 igual('USD = MXN / TC', cotizar(gen, PF).partidas[0].precio, 50)
-igual('USD usa precio de lista en dólares', cotizar(gen, { ...PF, lineas: [{ linea: 'A', precioM2: 1000, precioUSD: 45 }] }).partidas[0].precio, 45)
+igual('USD usa precio de lista en dólares', cotizar(gen, { ...PF, materiales: PF.materiales.map((x) => (x.nombre === 'TELA' ? { ...x, precioUSD: 45 } : x)) }).partidas[0].precio, 45)
+gen.moneda = 'MXN'
+gen.muros = [muro(757, 288, 7, { caraA: 'TELA', caraB: 'CORCHO' })]
+igual('Caras distintas cobra la más cara', cotizar(gen, PF).partidas[0].precio, 1200)
+gen.muros = [muro(757, 288, 7, { caraA: 'ESPECIAL', caraB: 'ESPECIAL', especialA: 'x', especialB: 'x' })]
+igual('ESPECIAL sin precio avisa', cotizar(gen, PF).faltantes.some((f) => f.includes('escribí el precio')), true)
+gen.muros = [{ ...gen.muros[0], precioManual: 1500 }]
+igual('ESPECIAL con precio a mano', cotizar(gen, PF).partidas[0].precio, 1500)
+gen.adicionales = [{ codigo: 'MM-CE', cantidad: 2 }]
+igual('Adicional = cantidad × precio', cotizar(gen, PF).secciones.find((x) => x.titulo === 'ADICIONALES')?.subtotal, 600)
+gen.muros = [muro(757, 288, 7, { caraA: 'MELAMINA', caraB: 'MELAMINA', retardante: true })]
+igual('Retardante solo con tela', cotizar(gen, PF).partidas.some((x) => x.concepto.includes('RETARDANTE')), false)
 console.log(fallas ? `\n${fallas} FALLAS` : '\nTodo cuadra')
 process.exit(fallas ? 1 : 0)
 

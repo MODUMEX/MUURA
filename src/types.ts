@@ -22,6 +22,7 @@ export interface Muro {
   areaB: string
   guardadoAncho: number | null
   m2Cobrado: number | null
+  precioManual: number | null
   repelente: boolean
   retardante: boolean
   instalacion: boolean
@@ -51,6 +52,7 @@ export interface Proyecto {
   flete: number
   instalacion: number | null
   entrega: string
+  adicionales: Adicional[]
   tarimas: number
   modulos: number
   notas: string
@@ -69,6 +71,24 @@ export interface Material {
   kgM2: number
   contrapeso: number
   color: string
+  codigo: string
+  producto: string
+  precioM2: number
+  precioUSD: number | null
+}
+
+export interface Extra {
+  codigo: string
+  concepto: string
+  descripcion: string
+  unidad: string
+  precio: number
+  precioUSD: number | null
+}
+
+export interface Adicional {
+  codigo: string
+  cantidad: number
 }
 
 export interface PrecioLinea {
@@ -105,7 +125,10 @@ export interface Parametros {
   tipoCambio: number | null
   lineas: PrecioLinea[]
   repelentePieza: number
+  repelenteUSD: number | null
   retardanteM2: number
+  retardanteUSD: number | null
+  extras: Extra[]
   instalacion: TramoInstalacion[]
   fleteBase: number
   kgM2Embarque: number

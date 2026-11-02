@@ -171,3 +171,6 @@ input.invalido { border-color: var(--rojo); }
 .check-chico { display: flex; align-items: center; gap: 6px; font-size: 12.5px; margin-top: 4px; }
 .check-chico input { width: auto; }
 .dato-fijo small { color: var(--gris); font-size: 12.5px; }
+.adicionales { margin: 12px 0; padding-top: 10px; border-top: 1px solid var(--linea); }
+.adicionales .sub { font-weight: 600; margin-right: auto; }
+.fila-adicional { display: grid; grid-template-columns: 1fr 80px auto auto; gap: 6px; align-items: center; margin-bottom: 6px; }

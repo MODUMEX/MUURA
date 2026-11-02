@@ -12,3 +12,4 @@ supabase/03_precios.sql
 tsconfig.tsbuildinfo
 prueba.html
 src/prueba.tsx
+supabase/05_lista_precios.sql

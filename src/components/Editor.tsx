@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { hoy, muroNuevo } from '../almacen'
 import { guardarProyectoNube } from '../nube'
 import { acabadoLargo, calcularMuro, metros, NOMBRE_PANEL, resumenProyecto, textoDiferencia } from '../calculo'
-import { convertir, cotizar, dinero, textoSemanas, tipoCambio, tramoInstalacion } from '../cotizacion'
+import { caraQueCobra, convertir, cotizar, dinero, textoSemanas, tipoCambio, tramoInstalacion } from '../cotizacion'
 import { nombreArchivo, pdfCotizacion, pdfPlanos } from '../exportar/pdf'
 import { hojasDelProyecto } from '../hojas'
 import type { Muro, Parametros, Proyecto } from '../types'
@@ -132,7 +132,7 @@ export function Editor({ inicial, p, onSalir }: { inicial: Proyecto; p: Parametr
               <button className="chico" onClick={agregarMuro}>+ Muro</button>
             </div>
             {pr.muros.map((m) => (
-              <TarjetaMuro key={m.id} m={m} p={p} onCambio={(c) => setMuro(m.id, c)} onQuitar={pr.muros.length > 1 ? () => quitarMuro(m.id) : undefined} />
+              <TarjetaMuro key={m.id} m={m} p={p} moneda={pr.moneda} onCambio={(c) => setMuro(m.id, c)} onQuitar={pr.muros.length > 1 ? () => quitarMuro(m.id) : undefined} />
             ))}
           </section>
 
@@ -157,6 +157,27 @@ export function Editor({ inicial, p, onSalir }: { inicial: Proyecto; p: Parametr
               <Etiqueta texto="Módulos"><CampoNumero valor={pr.modulos} onCambio={(v) => set('modulos', Math.round(v ?? 0))} decimales={0} min={0} /></Etiqueta>
             </div>
             {pr.moneda === 'USD' && !tipoCambio(pr, p) && <div className="aviso">Falta el tipo de cambio. El flete y la instalación se escriben en dólares.</div>}
+            <div className="adicionales">
+              <div className="titulo-seccion">
+                <span className="sub">Adicionales</span>
+                <button className="chico" onClick={() => set('adicionales', [...pr.adicionales, { codigo: p.extras[0]?.codigo ?? '', cantidad: 1 }])} disabled={!p.extras.length}>+ Adicional</button>
+              </div>
+              {pr.adicionales.length === 0 && <p className="nota">Sin adicionales. Ej.: conexiones eléctricas, puerta de intercomunicación, riel extra.</p>}
+              {pr.adicionales.map((a, i) => {
+                const e = p.extras.find((x) => x.codigo === a.codigo)
+                return (
+                  <div className="fila-adicional" key={i}>
+                    <select value={a.codigo} onChange={(ev) => set('adicionales', pr.adicionales.map((y, j) => (j === i ? { ...y, codigo: ev.target.value } : y)))}>
+                      {p.extras.map((x) => <option key={x.codigo} value={x.codigo}>{x.concepto}</option>)}
+                      {!e && <option value={a.codigo}>{a.codigo} (ya no está en la lista)</option>}
+                    </select>
+                    <CampoNumero valor={a.cantidad} min={0} onCambio={(v) => v !== null && set('adicionales', pr.adicionales.map((y, j) => (j === i ? { ...y, cantidad: v } : y)))} />
+                    <span className="estado">{e?.unidad ?? ''}</span>
+                    <button className="chico peligro" onClick={() => set('adicionales', pr.adicionales.filter((_, j) => j !== i))}>Quitar</button>
+                  </div>
+                )
+              })}
+            </div>
             <Etiqueta texto="Observaciones de la cotización">
               <textarea rows={3} value={pr.notas} onChange={(e) => set('notas', e.target.value)} />
             </Etiqueta>
@@ -230,7 +251,7 @@ export function Editor({ inicial, p, onSalir }: { inicial: Proyecto; p: Parametr
   )
 }
 
-function TarjetaMuro({ m, p, onCambio, onQuitar }: { m: Muro; p: Parametros; onCambio: (c: Partial<Muro>) => void; onQuitar?: () => void }) {
+function TarjetaMuro({ m, p, moneda, onCambio, onQuitar }: { m: Muro; p: Parametros; moneda: string; onCambio: (c: Partial<Muro>) => void; onQuitar?: () => void }) {
   const c = calcularMuro(m, p)
   return (
     <div className="tarjeta-muro">
@@ -272,6 +293,11 @@ function TarjetaMuro({ m, p, onCambio, onQuitar }: { m: Muro; p: Parametros; onC
             <textarea rows={2} value={m.especialB} placeholder="Material, color, proveedor…" onChange={(e) => onCambio({ especialB: e.target.value })} />
           </Etiqueta>
         )}
+        {!((caraQueCobra(m, p)?.precioM2 ?? 0) > 0) && (
+          <Etiqueta texto={`Precio por m² (${moneda})`} ayuda="El acabado no tiene precio en la lista: escribilo para este muro">
+            <CampoNumero valor={m.precioManual} vacio min={0} placeholder="Falta" onCambio={(v) => onCambio({ precioManual: v })} />
+          </Etiqueta>
+        )}
         <Etiqueta texto="Línea">
           {p.lineas.length <= 1 ? (
             <div className="dato-fijo">Línea {p.lineas[0]?.linea ?? m.linea}</div>
@@ -296,7 +322,7 @@ function TarjetaMuro({ m, p, onCambio, onQuitar }: { m: Muro; p: Parametros; onC
       </div>
       <div className="checks">
         <label><input type="checkbox" checked={m.repelente} onChange={(e) => onCambio({ repelente: e.target.checked })} /> Repelente anti manchas</label>
-        <label><input type="checkbox" checked={m.retardante} onChange={(e) => onCambio({ retardante: e.target.checked })} /> Retardante al fuego</label>
+        {(m.caraA === 'TELA' || m.caraB === 'TELA') && <label><input type="checkbox" checked={m.retardante} onChange={(e) => onCambio({ retardante: e.target.checked })} /> Retardante al fuego (tela)</label>}
         <label><input type="checkbox" checked={m.instalacion} onChange={(e) => onCambio({ instalacion: e.target.checked })} /> Instalación</label>
         <label><input type="checkbox" checked={m.registro} onChange={(e) => onCambio({ registro: e.target.checked })} /> Registro 80×80</label>
       </div>

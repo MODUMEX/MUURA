@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { guardarParametrosNube } from '../nube'
-import { PARAMETROS_BASE } from '../parametros'
 import type { Parametros } from '../types'
 import { CampoNumero, Etiqueta } from './Campo'
 
@@ -24,8 +23,6 @@ const TECNICOS: [Numerico, string, string?][] = [
 
 const COTIZACION: [Numerico, string, string?][] = [
   ['factorM2', 'Factor de m² a cobrar', '1 = largo × alto redondeado hacia arriba, como las cotizaciones'],
-  ['repelentePieza', 'Repelente anti manchas ($ por pieza)'],
-  ['retardanteM2', 'Retardante al fuego ($ por m²)'],
   ['fleteBase', 'Flete especial por defecto ($)'],
   ['iva', 'IVA', '0.16 = 16%'],
   ['kgM2Embarque', 'Peso de embarque (kg/m²)'],
@@ -67,40 +64,92 @@ export function Ajustes({ p, onGuardar }: { p: Parametros; onGuardar: (p: Parame
       <div className="titulo-seccion">
         <h2>Precios y parámetros</h2>
         <span className="estado">{msg}</span>
-        <button className="secundario" onClick={() => { setX(PARAMETROS_BASE); setMsg('Valores del Excel cargados, falta guardar') }}>Volver a los del Excel</button>
         <button onClick={() => void guardar()}>Guardar</button>
       </div>
 
       <section>
+        <h3>Lista de precios: panel por acabado (por m²)</h3>
+        <table className="tabla compacta">
+          <thead><tr><th>Acabado</th><th>Código</th><th>Producto</th><th className="der">MXN</th><th className="der">USD</th></tr></thead>
+          <tbody>
+            {x.materiales.map((t, i) => {
+              const cambiar = (c: Partial<typeof t>) => set('materiales', x.materiales.map((y, j) => (j === i ? { ...y, ...c } : y)))
+              return (
+                <tr key={i}>
+                  <td><b>{t.nombre}</b></td>
+                  <td style={{ width: 120 }}><input value={t.codigo} onChange={(e) => cambiar({ codigo: e.target.value.toUpperCase() })} /></td>
+                  <td><input value={t.producto} onChange={(e) => cambiar({ producto: e.target.value.toUpperCase() })} /></td>
+                  <td className="der" style={{ width: 120 }}><CampoNumero valor={t.precioM2} min={0} onCambio={(v) => v !== null && cambiar({ precioM2: v })} /></td>
+                  <td className="der" style={{ width: 110 }}><CampoNumero valor={t.precioUSD} vacio min={0} placeholder="Con T.C." onCambio={(v) => cambiar({ precioUSD: v })} /></td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+        <p className="nota">Si las caras son de distinto acabado, se cobra el precio de la cara más cara. Un acabado sin precio (por ejemplo ESPECIAL) pide escribir el precio por m² en el muro.</p>
+      </section>
+
+      <section>
+        <h3>Lista de precios: tratamientos</h3>
+        <table className="tabla compacta">
+          <thead><tr><th>Concepto</th><th>Unidad</th><th className="der">MXN</th><th className="der">USD</th></tr></thead>
+          <tbody>
+            <tr>
+              <td>REPELENTE A LAS MANCHAS</td><td>Pieza (m² del muro)</td>
+              <td className="der" style={{ width: 120 }}><CampoNumero valor={x.repelentePieza} min={0} onCambio={(v) => v !== null && set('repelentePieza', v)} /></td>
+              <td className="der" style={{ width: 110 }}><CampoNumero valor={x.repelenteUSD} vacio min={0} placeholder="Con T.C." onCambio={(v) => set('repelenteUSD', v)} /></td>
+            </tr>
+            <tr>
+              <td>RETARDANTE AL FUEGO PARA TELA</td><td>M2</td>
+              <td className="der"><CampoNumero valor={x.retardanteM2} min={0} onCambio={(v) => v !== null && set('retardanteM2', v)} /></td>
+              <td className="der"><CampoNumero valor={x.retardanteUSD} vacio min={0} placeholder="Con T.C." onCambio={(v) => set('retardanteUSD', v)} /></td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section>
         <div className="titulo-seccion">
-          <h3>Precio del m² por línea</h3>
-          <button className="chico" onClick={() => set('lineas', [...x.lineas, { linea: '', precioM2: 0, precioUSD: null }])}>+ Línea</button>
+          <h3>Lista de precios: adicionales</h3>
+          <button className="chico" onClick={() => set('extras', [...x.extras, { codigo: '', concepto: '', descripcion: '', unidad: 'Pieza', precio: 0, precioUSD: null }])}>+ Adicional</button>
         </div>
         <table className="tabla compacta">
-          <thead><tr><th>Línea</th><th className="der">MXN por m²</th><th className="der">USD por m²</th><th /></tr></thead>
+          <thead><tr><th>Código</th><th>Concepto y descripción</th><th>Unidad</th><th className="der">MXN</th><th className="der">USD</th><th /></tr></thead>
           <tbody>
-            {x.lineas.map((l, i) => (
-              <tr key={i}>
-                <td><input value={l.linea} onChange={(e) => set('lineas', x.lineas.map((y, j) => (j === i ? { ...y, linea: e.target.value.toUpperCase() } : y)))} /></td>
-                <td className="der"><CampoNumero valor={l.precioM2} min={0} onCambio={(v) => v !== null && set('lineas', x.lineas.map((y, j) => (j === i ? { ...y, precioM2: v } : y)))} /></td>
-                <td className="der"><CampoNumero valor={l.precioUSD} vacio min={0} placeholder={x.tipoCambio ? (l.precioM2 / x.tipoCambio).toFixed(2) : 'Con tipo de cambio'} onCambio={(v) => set('lineas', x.lineas.map((y, j) => (j === i ? { ...y, precioUSD: v } : y)))} /></td>
-                <td><button className="chico peligro" onClick={() => set('lineas', x.lineas.filter((_, j) => j !== i))}>Quitar</button></td>
-              </tr>
-            ))}
+            {x.extras.map((t, i) => {
+              const cambiar = (c: Partial<typeof t>) => set('extras', x.extras.map((y, j) => (j === i ? { ...y, ...c } : y)))
+              return (
+                <tr key={i}>
+                  <td style={{ width: 110 }}><input value={t.codigo} onChange={(e) => cambiar({ codigo: e.target.value.toUpperCase() })} /></td>
+                  <td>
+                    <input value={t.concepto} onChange={(e) => cambiar({ concepto: e.target.value.toUpperCase() })} />
+                    <textarea rows={2} value={t.descripcion} placeholder="Descripción (opcional)" onChange={(e) => cambiar({ descripcion: e.target.value })} />
+                  </td>
+                  <td style={{ width: 100 }}>
+                    <select value={t.unidad} onChange={(e) => cambiar({ unidad: e.target.value })}>
+                      {['Pieza', 'Metro', 'M2', 'Servicio'].map((u) => <option key={u} value={u}>{u}</option>)}
+                    </select>
+                  </td>
+                  <td className="der" style={{ width: 120 }}><CampoNumero valor={t.precio} min={0} onCambio={(v) => v !== null && cambiar({ precio: v })} /></td>
+                  <td className="der" style={{ width: 110 }}><CampoNumero valor={t.precioUSD} vacio min={0} placeholder="Con T.C." onCambio={(v) => cambiar({ precioUSD: v })} /></td>
+                  <td><button className="chico peligro" onClick={() => set('extras', x.extras.filter((_, j) => j !== i))}>Quitar</button></td>
+                </tr>
+              )
+            })}
           </tbody>
         </table>
         <div className="rejilla" style={{ marginTop: 10 }}>
-          <Etiqueta texto="Tipo de cambio por defecto (MXN por USD)" ayuda="Se usa cuando una línea no tiene precio en dólares. Cada proyecto lo puede cambiar.">
+          <Etiqueta texto="Tipo de cambio por defecto (MXN por USD)" ayuda="Solo se usa cuando un concepto no tiene precio en USD. Cada proyecto lo puede cambiar.">
             <CampoNumero valor={x.tipoCambio} vacio min={0} decimales={4} onCambio={(v) => set('tipoCambio', v)} />
           </Etiqueta>
         </div>
-        <p className="nota">Si la línea tiene precio en USD se usa ese; si no, el precio en pesos entre el tipo de cambio.</p>
+        <p className="nota">En una cotización en dólares se usa el precio USD de la lista; si está vacío, el de pesos entre el tipo de cambio.</p>
       </section>
 
       <section>
         <div className="titulo-seccion">
           <h3>Materiales de las caras</h3>
-          <button className="chico" onClick={() => set('materiales', [...x.materiales, { nombre: '', kgM2: 0, contrapeso: 25, color: '#999999' }])}>+ Material</button>
+          <button className="chico" onClick={() => set('materiales', [...x.materiales, { nombre: '', kgM2: 0, contrapeso: 25, color: '#999999', codigo: '', producto: '', precioM2: 0, precioUSD: null }])}>+ Material</button>
         </div>
         <table className="tabla compacta">
           <thead><tr><th>Material</th><th className="der">Peso del panel (kg/m²)</th><th className="der">Contrapeso del ajuste (kg)</th><th>Color en el plano</th><th /></tr></thead>

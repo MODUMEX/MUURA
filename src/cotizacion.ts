@@ -1,5 +1,5 @@
-import { acabadoLargo, calcularMuro, resumenProyecto } from './calculo'
-import type { Moneda, Muro, Parametros, PrecioLinea, Proyecto, TramoInstalacion } from './types'
+import { acabadoLargo, calcularMuro, material, resumenProyecto } from './calculo'
+import type { Material, Moneda, Muro, Parametros, Proyecto, TramoInstalacion } from './types'
 
 export interface Partida {
   codigo: string
@@ -48,8 +48,8 @@ export function descripcionMuro(mu: Muro, p: Parametros): string {
   partes.push(`01 PANEL DE AJUSTE CON MEDIDA DE ${m(c.anchoPanel)} MT + ${p.lengueta} CM X ${m(mu.alto)} MT`)
   return (
     `PARA FORMAR MURO SONOAISLANTE CON MEDIDA DE ${m(mu.largo)} MT DE LARGO POR ${m(mu.alto)} MT DE ALTO, ` +
-    `(CONFORMADO POR ${partes.join(' Y ')}) CON INTERIOR DE FIBRA DE VIDRIO DE 3.5", ACABADO EN ${acabadoLargo(mu)} ` +
-    `(COLOR DE LÍNEA A ELEGIR), MASCARONES PERIMETRALES DE ALUMINIO ANODIZADO NATURAL`
+    `(CONFORMADO POR ${partes.join(' Y ')}) CON INTERIOR DE FIBRA DE VIDRIO DE 3.5", ACABADO EN ${acabadoLargo(mu)}${mu.caraA === 'CORCHO' && mu.caraB === 'CORCHO' ? ',' : ''} ` +
+    `${mu.caraA === 'CORCHO' && mu.caraB === 'CORCHO' ? '' : '(COLOR DE LÍNEA A ELEGIR), '}MASCARONES PERIMETRALES DE ALUMINIO ANODIZADO NATURAL`
   )
 }
 
@@ -64,9 +64,16 @@ export function convertir(mxn: number, pr: Proyecto, p: Parametros): number | nu
   return tc ? r2(mxn / tc) : null
 }
 
-export function precioDeLinea(l: PrecioLinea, pr: Proyecto, p: Parametros): number | null {
-  if (pr.moneda === 'USD' && l.precioUSD !== null && l.precioUSD > 0) return l.precioUSD
-  return convertir(l.precioM2, pr, p)
+export function enMoneda(mxn: number, usd: number | null, pr: Proyecto, p: Parametros): number | null {
+  if (pr.moneda === 'USD' && usd !== null && usd > 0) return usd
+  return convertir(mxn, pr, p)
+}
+
+export function caraQueCobra(mu: Muro, p: Parametros): Material | undefined {
+  const a = material(mu.caraA, p)
+  const b = material(mu.caraB, p)
+  if (!a || !b) return a ?? b
+  return b.precioM2 > a.precioM2 ? b : a
 }
 
 export function textoSemanas(s: number): string {
@@ -78,19 +85,21 @@ export function cotizar(pr: Proyecto, p: Parametros): Cotizacion {
   const faltantes: string[] = []
   for (const mu of pr.muros) {
     const c = calcularMuro(mu, p)
-    const linea = p.lineas.find((l) => l.linea === mu.linea)
-    const enMoneda = linea ? precioDeLinea(linea, pr, p) : null
-    const precio = enMoneda ?? 0
-    const falta = !linea || linea.precioM2 <= 0
-      ? `${mu.nombre}: la línea "${mu.linea}" no tiene precio (se carga en Precios y parámetros)`
-      : enMoneda === null
-        ? `${mu.nombre}: la línea "${mu.linea}" no tiene precio en dólares y falta el tipo de cambio`
-        : undefined
-    if (falta) faltantes.push(falta)
+    const cara = caraQueCobra(mu, p)
+    const conPrecio = Boolean(cara && cara.precioM2 > 0)
+    const deLista = mu.precioManual === null && cara && cara.precioM2 > 0 ? enMoneda(cara.precioM2, cara.precioUSD, pr, p) : null
+    const precio = mu.precioManual ?? deLista ?? 0
+    const falta = mu.precioManual !== null
+      ? undefined
+      : !conPrecio
+        ? `${mu.nombre}: el acabado ${cara?.nombre ?? ''} no tiene precio en la lista; escribí el precio por m² del muro`
+        : deLista === null
+          ? `${mu.nombre}: falta el tipo de cambio`
+          : undefined
     const partidas: Partida[] = [
       {
-        codigo: 'MM-M2',
-        concepto: `M2 DE PANEL MÓVIL LÍNEA "${mu.linea}"`,
+        codigo: cara?.codigo || 'MM-PAN',
+        concepto: cara?.producto || 'PANEL MÓVIL LÍNEA A',
         descripcion: descripcionMuro(mu, p),
         cantidad: c.m2Cotizacion,
         unidad: 'M2',
@@ -99,7 +108,7 @@ export function cotizar(pr: Proyecto, p: Parametros): Cotizacion {
         falta,
       },
     ]
-    const repelente = convertir(p.repelentePieza, pr, p)
+    const repelente = enMoneda(p.repelentePieza, p.repelenteUSD, pr, p)
     if (mu.repelente)
       partidas.push({
         codigo: '',
@@ -111,11 +120,11 @@ export function cotizar(pr: Proyecto, p: Parametros): Cotizacion {
         importe: r2(c.m2 * (repelente ?? 0)),
         falta: p.repelentePieza <= 0 ? 'El repelente no tiene precio (se carga en Precios y parámetros)' : repelente === null ? 'Falta el tipo de cambio para el repelente' : undefined,
       })
-    const retardante = convertir(p.retardanteM2, pr, p)
-    if (mu.retardante)
+    const retardante = enMoneda(p.retardanteM2, p.retardanteUSD, pr, p)
+    if (mu.retardante && (mu.caraA === 'TELA' || mu.caraB === 'TELA'))
       partidas.push({
         codigo: '',
-        concepto: 'RETARDANTE AL FUEGO',
+        concepto: 'RETARDANTE AL FUEGO PARA TELA',
         descripcion: '',
         cantidad: c.m2,
         unidad: 'M2',
@@ -125,6 +134,24 @@ export function cotizar(pr: Proyecto, p: Parametros): Cotizacion {
       })
     secciones.push({ titulo: `MURO MOVIL (${mu.nombre.toUpperCase()})`, partidas, subtotal: 0 })
   }
+
+  const adicionales: Partida[] = []
+  for (const a of pr.adicionales) {
+    const e = p.extras.find((x) => x.codigo === a.codigo)
+    if (!e || a.cantidad <= 0) continue
+    const precio = e.precio > 0 ? enMoneda(e.precio, e.precioUSD, pr, p) : null
+    adicionales.push({
+      codigo: e.codigo,
+      concepto: e.concepto,
+      descripcion: e.descripcion,
+      cantidad: a.cantidad,
+      unidad: e.unidad,
+      precio: precio ?? 0,
+      importe: r2(a.cantidad * (precio ?? 0)),
+      falta: e.precio <= 0 ? `${e.concepto} no tiene precio (se carga en Precios y parámetros)` : precio === null ? `Falta el tipo de cambio para ${e.concepto.toLowerCase()}` : undefined,
+    })
+  }
+  if (adicionales.length) secciones.push({ titulo: 'ADICIONALES', partidas: adicionales, subtotal: 0 })
 
   const servicios: Partida[] = []
   if (pr.flete > 0)

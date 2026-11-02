@@ -90,12 +90,23 @@ export async function cargarParametrosNube(): Promise<Parametros> {
 
 export function completarParametros(g: Partial<Parametros>): Parametros {
   const p = { ...PARAMETROS_BASE, ...g }
+  const base = (nombre: string) => PARAMETROS_BASE.materiales.find((b) => b.nombre === nombre)
   const faltan = PARAMETROS_BASE.materiales.filter((b) => !p.materiales.some((x) => x.nombre === b.nombre))
+  const extras = p.extras ?? []
+  const extrasFaltan = PARAMETROS_BASE.extras.filter((b) => !extras.some((x) => x.codigo === b.codigo))
   return {
     ...p,
-    materiales: [...p.materiales, ...faltan].map((x) => ({ ...x, contrapeso: x.contrapeso ?? p.pesoExtraAjuste })),
+    materiales: [...p.materiales, ...faltan].map((x) => ({
+      ...(base(x.nombre) ?? { codigo: '', producto: `PANEL MÓVIL LÍNEA - ${x.nombre}`, precioM2: 0, precioUSD: null }),
+      ...x,
+      contrapeso: x.contrapeso ?? p.pesoExtraAjuste,
+      precioUSD: x.precioUSD ?? null,
+    })),
+    extras: [...extras, ...extrasFaltan].map((x) => ({ ...x, precioUSD: x.precioUSD ?? null })),
     lineas: p.lineas.map((l) => ({ ...l, precioUSD: l.precioUSD ?? null })),
+    repelenteUSD: p.repelenteUSD ?? null,
     retardanteM2: p.retardanteM2 ?? 0,
+    retardanteUSD: p.retardanteUSD ?? null,
   }
 }
 
