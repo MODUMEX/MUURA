@@ -1,4 +1,4 @@
-import { calcularMuro } from '../src/calculo'
+import { calcularMuro, pesosDelPlano } from '../src/calculo'
 import { cotizar } from '../src/cotizacion'
 import { PARAMETROS_BASE as P } from '../src/parametros'
 import { muroNuevo, proyectoNuevo } from '../src/almacen'
@@ -97,6 +97,16 @@ gen.adicionales = [{ codigo: 'MM-CE', cantidad: 2 }]
 igual('Adicional = cantidad × precio', cotizar(gen, PF).secciones.find((x) => x.titulo === 'ADICIONALES')?.subtotal, 600)
 gen.muros = [muro(757, 288, 7, { caraA: 'MELAMINA', caraB: 'MELAMINA', retardante: true })]
 igual('Retardante solo con tela', cotizar(gen, PF).partidas.some((x) => x.concepto.includes('RETARDANTE')), false)
+const sj = pesosDelPlano(muro(762.4, 274.3, 7), P)
+igual('Caso E peso por panel tela', sj[0].porPanel, 96)
+igual('Caso E peso total', sj[0].total, 734)
+igual('Caso E carga lineal', sj[0].lineal, 97)
+igual('Caso E acabado automático', sj[0].acabado, 'TELA')
+const lc = pesosDelPlano(muro(341.5, 274.3, 3, { pesos: [{ acabado: 'tela', kgM2: 33 }, { acabado: 'LAMINADO COMPACTO', kgM2: 44 }] }), P)
+igual('Caso F tela total', lc[0].total, 322)
+igual('Caso F tela lineal', lc[0].lineal, 95)
+igual('Caso F laminado por panel (ancho 1.08)', lc[1].porPanel, 130)
+igual('Caso F laminado lineal (ancho 1.08)', lc[1].lineal, 123)
 console.log(fallas ? `\n${fallas} FALLAS` : '\nTodo cuadra')
 process.exit(fallas ? 1 : 0)
 

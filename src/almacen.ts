@@ -17,7 +17,7 @@ export function normalizar(pr: Proyecto): Proyecto {
     instalacion: pr.instalacion ?? null,
     entrega: pr.entrega ?? '',
     adicionales: pr.adicionales ?? [],
-    muros: pr.muros.map((m) => ({ ...m, precioManual: m.precioManual ?? null, caraA: m.caraA ?? 'TELA', caraB: m.caraB ?? 'TELA', especialA: m.especialA ?? '', especialB: m.especialB ?? '', retardante: m.retardante ?? false, registro: m.registro ?? false, tipoGuardado: m.tipoGuardado ?? 1, areaA: m.areaA ?? '', areaB: m.areaB ?? '', guardadoAncho: m.guardadoAncho ?? null })),
+    muros: pr.muros.map((m) => ({ ...m, precioManual: m.precioManual ?? null, caraA: m.caraA ?? 'TELA', caraB: m.caraB ?? 'TELA', especialA: m.especialA ?? '', especialB: m.especialB ?? '', retardante: m.retardante ?? false, registro: m.registro ?? false, tipoGuardado: m.tipoGuardado ?? 1, areaA: m.areaA ?? '', areaB: m.areaB ?? '', guardadoAncho: m.guardadoAncho ?? null, pesos: m.pesos ?? [] })),
   }
 }
 
@@ -46,6 +46,7 @@ export function muroNuevo(n: number, linea: string): Muro {
     repelente: false,
     retardante: false,
     instalacion: true,
+    pesos: [],
   }
 }
 

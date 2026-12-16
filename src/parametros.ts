@@ -21,6 +21,7 @@ export const PARAMETROS_BASE: Parametros = {
     { nombre: 'ESPECIAL', kgM2: 42, contrapeso: 54, color: '#7a6fa8', codigo: '', producto: 'PANEL MÓVIL LÍNEA - ACABADO ESPECIAL', precioM2: 0, precioUSD: null },
   ],
   pesoExtraAjuste: 25,
+  rielKgM: 8.1,
   guardadoPorPanel: 11,
   distanciaRuedas: 14,
   holguraHerraje: 5,

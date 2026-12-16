@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { hoy, muroNuevo } from '../almacen'
 import { guardarProyectoNube } from '../nube'
-import { acabadoLargo, calcularMuro, metros, NOMBRE_PANEL, resumenProyecto, textoDiferencia } from '../calculo'
+import { acabadoLargo, calcularMuro, kg, metros, NOMBRE_PANEL, pesoAutomatico, pesosDelPlano, resumenProyecto, textoDiferencia } from '../calculo'
 import { caraQueCobra, convertir, cotizar, dinero, textoSemanas, tipoCambio, tramoInstalacion } from '../cotizacion'
 import { nombreArchivo, pdfCotizacion, pdfPlanos } from '../exportar/pdf'
 import { hojasDelProyecto } from '../hojas'
-import type { Muro, Parametros, Proyecto } from '../types'
+import type { Muro, Parametros, PesoPlano, Proyecto } from '../types'
 import { CampoNumero, Etiqueta } from './Campo'
 import { VistaHoja } from './VistaHoja'
 
@@ -326,13 +326,46 @@ function TarjetaMuro({ m, p, moneda, onCambio, onQuitar }: { m: Muro; p: Paramet
         <label><input type="checkbox" checked={m.instalacion} onChange={(e) => onCambio({ instalacion: e.target.checked })} /> Instalación</label>
         <label><input type="checkbox" checked={m.registro} onChange={(e) => onCambio({ registro: e.target.checked })} /> Registro 80×80</label>
       </div>
+      <PesosMuro m={m} p={p} onCambio={onCambio} />
       <div className="resultado">
         <span>Modelo <b>{c.modelo ?? 'fuera de ficha'}</b> · <b>{c.piezas.length}</b> paneles de <b>{metros(c.anchoPanel)}</b> m</span>
         <span>{textoDiferencia(c.diferencia)}</span>
-        <span>Carga puntual <b>{c.cargaPuntual} kg</b></span>
       </div>
       {c.avisos.map((a) => <div className="aviso" key={a}>{a}</div>)}
       {c.notas.map((a) => <div className="nota-muro" key={a}>{a}</div>)}
+    </div>
+  )
+}
+
+function PesosMuro({ m, p, onCambio }: { m: Muro; p: Parametros; onCambio: (c: Partial<Muro>) => void }) {
+  const filas: PesoPlano[] = m.pesos.length ? m.pesos : [pesoAutomatico(m, p)]
+  const res = pesosDelPlano(m, p)
+  const cambiar = (i: number, c: Partial<PesoPlano>) => onCambio({ pesos: filas.map((x, j) => (j === i ? { ...x, ...c } : x)) })
+  const otro = () => {
+    const usado = new Set(filas.map((x) => x.acabado.toUpperCase()))
+    const sig = p.materiales.find((x) => !usado.has(x.nombre) && x.kgM2 > 0)
+    onCambio({ pesos: [...filas, { acabado: sig?.nombre ?? '', kgM2: sig?.kgM2 ?? 0 }] })
+  }
+  return (
+    <div className="pesos-muro">
+      <div className="titulo-seccion">
+        <span className="sub">Pesos en el plano</span>
+        {m.pesos.length > 0 && <button className="enlace chico" onClick={() => onCambio({ pesos: [] })}>Volver al automático</button>}
+        <button className="secundario chico" onClick={otro}>+ Otro acabado</button>
+      </div>
+      {filas.map((x, i) => (
+        <div key={i}>
+          <div className="fila-peso">
+            <input value={x.acabado} placeholder="Acabado" list="acabados-peso" onChange={(e) => { const mat = p.materiales.find((z) => z.nombre === e.target.value.toUpperCase()); cambiar(i, mat ? { acabado: mat.nombre, kgM2: mat.kgM2 } : { acabado: e.target.value }) }} />
+            <CampoNumero valor={x.kgM2} min={0} decimales={2} onCambio={(v) => v !== null && cambiar(i, { kgM2: v })} />
+            <span className="unidad">kg/m²</span>
+            {filas.length > 1 ? <button className="peligro chico" title="Quitar" onClick={() => onCambio({ pesos: filas.filter((_, j) => j !== i) })}>×</button> : <span />}
+          </div>
+          {res[i] && <div className="dato-peso">{kg(res[i].porPanel)} kg c/u · total {kg(res[i].total)} kg · {kg(res[i].lineal)} kg/m</div>}
+        </div>
+      ))}
+      <datalist id="acabados-peso">{p.materiales.map((z) => <option key={z.nombre} value={z.nombre} />)}</datalist>
+      <p className="nota">Total = paneles + riel y espárragos ({p.rielKgM} kg por metro de muro). Carga lineal = total ÷ largo.</p>
     </div>
   )
 }

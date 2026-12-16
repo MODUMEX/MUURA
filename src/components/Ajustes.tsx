@@ -11,6 +11,7 @@ const TECNICOS: [Numerico, string, string?][] = [
   ['anchoMaximo', 'Ancho máximo normal de panel (cm)', 'Ficha técnica Línea A: 120'],
   ['anchoExtendido', 'Ancho máximo extendido (cm)', 'Por modulación se ha llegado a 123'],
   ['pesoExtraAjuste', 'Contrapeso si el material no tiene uno (kg)'],
+  ['rielKgM', 'Riel y espárragos (kg por metro de muro)', 'Se suma al peso total del sistema en el plano'],
   ['guardadoPorPanel', 'Área de guardado por panel (cm)'],
   ['distanciaRuedas', 'Distancia de ruedas (cm)', 'Ancho del riel = ancho del panel − esto'],
   ['holguraHerraje', 'Holgura panel + herraje (cm)'],

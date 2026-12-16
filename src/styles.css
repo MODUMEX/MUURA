@@ -174,3 +174,9 @@ input.invalido { border-color: var(--rojo); }
 .adicionales { margin: 12px 0; padding-top: 10px; border-top: 1px solid var(--linea); }
 .adicionales .sub { font-weight: 600; margin-right: auto; }
 .fila-adicional { display: grid; grid-template-columns: 1fr 80px auto auto; gap: 6px; align-items: center; margin-bottom: 6px; }
+.pesos-muro { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--linea); }
+.pesos-muro .titulo-seccion { margin-bottom: 6px; }
+.pesos-muro .sub { font-weight: 600; margin-right: auto; font-size: 14px; }
+.fila-peso { display: grid; grid-template-columns: 1fr 90px auto 32px; gap: 6px; align-items: center; margin-top: 6px; }
+.fila-peso .unidad { color: var(--gris); font-size: 13px; }
+.dato-peso { color: var(--gris); font-size: 13px; margin: 3px 0 0 2px; }

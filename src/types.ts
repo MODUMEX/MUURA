@@ -26,6 +26,12 @@ export interface Muro {
   repelente: boolean
   retardante: boolean
   instalacion: boolean
+  pesos: PesoPlano[]
+}
+
+export interface PesoPlano {
+  acabado: string
+  kgM2: number
 }
 
 export interface Revision {
@@ -114,6 +120,7 @@ export interface Parametros {
   modelos: Modelo[]
   materiales: Material[]
   pesoExtraAjuste: number
+  rielKgM: number
   guardadoPorPanel: number
   distanciaRuedas: number
   holguraHerraje: number

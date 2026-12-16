@@ -1,4 +1,4 @@
-import type { Material, Muro, Parametros, Proyecto } from './types'
+import type { Material, Muro, Parametros, PesoPlano, Proyecto } from './types'
 
 export type TipoPanel = 'PLANO' | 'ESTANDAR' | 'AJUSTE'
 
@@ -84,6 +84,44 @@ export function acabadoCorto(m: Muro): string {
 export function acabadoLargo(m: Muro): string {
   const a = nombreCara(m, 'A'), b = nombreCara(m, 'B')
   return a === b ? `${a} POR AMBOS LADOS` : `${a} POR UN LADO Y ${b} POR EL OTRO`
+}
+
+export interface ResultadoPeso {
+  acabado: string
+  kgM2: number
+  porPanel: number
+  paneles: number
+  total: number
+  lineal: number
+}
+
+export function pesoAutomatico(m: Muro, p: Parametros): PesoPlano {
+  const pesada = caraPesada(m, p)
+  const cara = pesada && pesada.nombre === m.caraA ? 'A' : pesada ? 'B' : 'A'
+  return { acabado: nombreCara(m, cara), kgM2: pesada?.kgM2 ?? 0 }
+}
+
+export function pesosDelPlano(m: Muro, p: Parametros): ResultadoPeso[] {
+  const c = calcularMuro(m, p)
+  const lista = m.pesos?.length ? m.pesos : [pesoAutomatico(m, p)]
+  const n = c.piezas.length
+  const riel = Math.round(((p.rielKgM ?? 0) * m.largo) / 100)
+  return lista.map((x) => {
+    const porPanel = Math.round((c.anchoPanel / 100) * (m.alto / 100) * (x.kgM2 || 0))
+    const total = porPanel * n + riel
+    return {
+      acabado: (x.acabado || '').trim().toUpperCase(),
+      kgM2: x.kgM2 || 0,
+      porPanel,
+      paneles: n,
+      total,
+      lineal: m.largo > 0 ? Math.ceil(total / (m.largo / 100) - 1e-9) : 0,
+    }
+  })
+}
+
+export function kg(n: number): string {
+  return Math.round(n).toLocaleString('en-US')
 }
 
 export function tiposDePanel(n: number): TipoPanel[] {
