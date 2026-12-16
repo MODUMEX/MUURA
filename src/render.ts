@@ -11,10 +11,12 @@ export interface Lienzo {
 const GROSOR: Record<Trazo, number> = { grueso: 0.35, fino: 0.18, punteado: 0.25, ninguno: 0 }
 const INTERLINEA = 1.25
 
-export function trazarVista(v: Vista, e: Encaje, l: Lienzo): void {
+export function trazarVista(v: Vista, e: Encaje, l: Lienzo, limites?: [number, number]): void {
   const X = (x: number) => e.ox + x * e.k
   const Y = (y: number) => e.oy + y * e.k
   const tope = Y(v.caja.y0)
+  const notas = acomodarNotas(v, e, limites)
+  let iNota = 0
   for (const f of v.figuras) {
     switch (f.t) {
       case 'rect': {
@@ -47,10 +49,11 @@ export function trazarVista(v: Vista, e: Encaje, l: Lienzo): void {
         cota(l, X(f.x1), Y(f.y1), X(f.x2), Y(f.y2), f.off, f.texto, f.titulo)
         break
       case 'nota': {
-        const tam = 2
+        const pos = notas[iNota++]
+        const tam = pos.tam
         const lh = tam * INTERLINEA
-        const cx = X(f.x) + f.dx
-        const base = tope - f.dy
+        const cx = pos.cx
+        const base = tope - f.dy - pos.alto
         const color = COLORES[f.color ?? 'negro']
         f.s.forEach((s, i) => l.texto(cx, base - (f.s.length - 1 - i) * lh - 0.6, s, tam, color, 'middle', f.color !== 'azul'))
         l.linea(cx, base + 0.4, X(f.x), Y(f.y), COLORES.negro, 0.15)
@@ -66,6 +69,47 @@ export function trazarVista(v: Vista, e: Encaje, l: Lienzo): void {
       }
     }
   }
+}
+
+const ANCHO_LETRA = 0.66
+const SEPARACION = 2.5
+
+interface PosNota { cx: number; tam: number; alto: number }
+
+function acomodarNotas(v: Vista, e: Encaje, limites?: [number, number]): PosNota[] {
+  const lista = v.figuras.flatMap((f) => (f.t === 'nota' ? [f] : []))
+  if (!lista.length) return []
+  const izq = limites ? limites[0] : e.ox + v.caja.x0 * e.k
+  const der = limites ? limites[1] : e.ox + v.caja.x1 * e.k
+  const deseado = lista.map((f) => e.ox + f.x * e.k + f.dx)
+  const largo = lista.map((f) => Math.max(...f.s.map((s) => s.length)))
+  const intentar = (tam: number, filas: number) => {
+    const anchos = largo.map((n) => n * tam * ANCHO_LETRA)
+    const pos: number[] = new Array(lista.length)
+    for (let fila = 0; fila < filas; fila++) {
+      const idx = lista.map((_, i) => i).filter((i) => i % filas === fila).sort((a, b) => deseado[a] - deseado[b])
+      const total = idx.reduce((s, i) => s + anchos[i], 0) + SEPARACION * (idx.length - 1)
+      if (total > der - izq) return null
+      let borde = izq
+      for (const i of idx) {
+        pos[i] = Math.max(deseado[i], borde + anchos[i] / 2)
+        borde = pos[i] + anchos[i] / 2 + SEPARACION
+      }
+      borde = der
+      for (const i of [...idx].reverse()) {
+        pos[i] = Math.min(pos[i], borde - anchos[i] / 2)
+        borde = pos[i] - anchos[i] / 2 - SEPARACION
+      }
+    }
+    const altoFila = Math.max(...lista.map((f) => f.s.length)) * tam * INTERLINEA + 2
+    return pos.map((cx, i) => ({ cx, tam, alto: (i % filas) * altoFila }))
+  }
+  for (const [tam, filas] of [[2, 1], [1.8, 1], [1.6, 1], [1.8, 2], [1.5, 2]] as const) {
+    const r = intentar(tam, filas)
+    if (r) return r
+  }
+  const tam = Math.max(1, ((der - izq) / 2 - SEPARACION) / (Math.max(...largo) * ANCHO_LETRA))
+  return intentar(tam, 2) ?? lista.map((_, i) => ({ cx: deseado[i], tam, alto: 0 }))
 }
 
 function aclarar(hex: string, t: number): string {

@@ -34,7 +34,7 @@ export function hojasDelProyecto(pr: Proyecto, p: Parametros): Hoja[] {
 
 function vista(l: Lienzo, v: Vista, m: Marco, num: number, titulo: string, kMax?: number): void {
   const e = encajar(v, { ...m, h: m.h - 13 }, kMax)
-  trazarVista(v, e, l)
+  trazarVista(v, e, l, [m.x + 2, m.x + m.w - 2])
   titulo_(l, m.x + 4, m.y + m.h - 6, num, titulo, escalaTexto(e.k))
 }
 
@@ -153,12 +153,12 @@ function cajetin(l: Lienzo, pr: Proyecto, numero: string, muro?: Muro): void {
   l.linea(col[4], mitad, col[5], mitad, NEGRO, 0.2)
   rotulo(l, col[0], y, 'NOMBRE DEL DESARROLLO:', pr.desarrollo)
   rotulo(l, col[0], mitad, 'CLIENTE:', pr.cliente)
-  rotulo(l, col[1], y, 'DIRECCIÓN:', pr.direccion)
+  rotulo(l, col[1], y, 'DIRECCIÓN:', pr.direccion, col[2] - col[1])
   const acabado = muro ? acabadoCorto(muro) : [...new Set(pr.muros.map(acabadoCorto))].join(', ')
   const medio = (col[1] + col[2]) / 2
   l.linea(medio, mitad, medio, Y1, NEGRO, 0.2)
-  rotulo(l, col[1], mitad, 'ACABADO:', acabado, 15)
-  rotulo(l, medio, mitad, 'COLOR:', pr.color || 'S/E', 15)
+  rotulo(l, col[1], mitad, 'ACABADO:', acabado, medio - col[1])
+  rotulo(l, medio, mitad, 'COLOR:', pr.color || 'S/E', col[2] - medio)
   const revs = pr.revisiones.slice(-3)
   const rh = h / 3
   for (let i = 0; i < 3; i++) {
@@ -174,8 +174,8 @@ function cajetin(l: Lienzo, pr: Proyecto, numero: string, muro?: Muro): void {
   l.linea(col[2] + 7, y, col[2] + 7, Y1, NEGRO, 0.15)
   l.linea(col[2] + 50, y, col[2] + 50, Y1, NEGRO, 0.15)
   l.texto(col[3] + 1.5, y + 3.5, 'FIRMA DEL CLIENTE:', 1.9, NEGRO, 'start', true)
-  rotulo(l, col[4], y, 'ESCALA:', 'INDICADA')
-  rotulo(l, col[4], mitad, 'ACOTACIÓN:', 'METROS')
+  rotulo(l, col[4], y, 'ESCALA:', 'INDICADA', col[5] - col[4])
+  rotulo(l, col[4], mitad, 'ACOTACIÓN:', 'METROS', col[5] - col[4])
   const lw = 34
   l.imagen(LOGO_MUURA, col[5] + (col[6] - col[5] - lw) / 2, y + 1.2, lw, lw / LOGO_PROPORCION)
   l.linea(col[5], y + 11, col[6], y + 11, NEGRO, 0.2)
@@ -183,10 +183,15 @@ function cajetin(l: Lienzo, pr: Proyecto, numero: string, muro?: Muro): void {
   l.texto((col[5] + col[6]) / 2 + 3, Y1 - 2.2, numero, 5.5, NEGRO, 'middle')
 }
 
-function rotulo(l: Lienzo, x: number, y: number, titulo: string, valor: string, max = 30): void {
+function rotulo(l: Lienzo, x: number, y: number, titulo: string, valor: string, ancho = 48): void {
   l.texto(x + 1.5, y + 3, titulo, 1.9, NEGRO, 'start', true)
-  const tam = valor.length > max ? Math.max(1.5, (2.6 * max) / valor.length) : 2.6
-  l.texto(x + 1.5, y + 7.8, valor, tam, NEGRO, 'start')
+  const libre = ancho - 3
+  const t = Math.min(2.6, libre / (Math.max(1, valor.length) * 0.7))
+  if (t >= 1.8) return l.texto(x + 1.5, y + 7.8, valor, t, NEGRO, 'start')
+  const renglones = partir(valor, Math.max(6, Math.ceil(valor.length / 2)))
+  const mayor = Math.max(...renglones.map((r) => r.length))
+  const tam = Math.max(1.2, Math.min(2.1, libre / (mayor * 0.7)))
+  renglones.slice(0, 2).forEach((r, i) => l.texto(x + 1.5, y + 6 + i * tam * 1.15, r, tam, NEGRO, 'start'))
 }
 
 const MESES = ['ENERO', 'FEBRERO', 'MARZO', 'ABRIL', 'MAYO', 'JUNIO', 'JULIO', 'AGOSTO', 'SEPTIEMBRE', 'OCTUBRE', 'NOVIEMBRE', 'DICIEMBRE']

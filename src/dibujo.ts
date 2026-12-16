@@ -223,13 +223,13 @@ export function vistaAlzado(m: Muro, p: Parametros): Vista {
     f.push({ t: 'rect', x: t.x, y: -A, w: t.w, h: A, relleno: 'panel', trazo: 'grueso', tinte: tinte(m.caraA, p) })
     f.push({ t: 'texto', x: t.x + t.w / 2, y: -A * 0.74, s: textoAcabado(m), tam: 2, ancla: 'middle' })
     f.push({ t: 'texto', x: t.x + t.w / 2, y: -A * 0.24, s: [TEXTO_PANEL[t.tipo]], tam: 2, ancla: 'middle' })
-    f.push({ t: 'cota', x1: t.x, y1: 8, x2: t.x + t.w, y2: 8, off: -7, texto: metros(t.w), titulo: 'ANCHO PANEL' })
+    f.push({ t: 'cota', x1: t.x, y1: 16, x2: t.x + t.w, y2: 16, off: -7, texto: metros(t.w), titulo: 'ANCHO PANEL' })
   }
   const lg = d.lengueta
   f.push({ t: 'rect', x: lg.x, y: -A - 2, w: lg.w, h: A + 4, relleno: 'lenguetaC', trazo: 'fino' })
   f.push({ t: 'texto', x: lg.x + lg.w / 2, y: -A / 2, s: ['LENGÜETA'], tam: 2, ancla: 'middle', color: 'azul', rot: -90 })
-  f.push({ t: 'cota', x1: lg.x, y1: 8, x2: lg.x + lg.w, y2: 8, off: -14, texto: metros(lg.w), titulo: 'LENGÜETA' })
-  f.push({ t: 'cota', x1: 0, y1: 8, x2: L, y2: 8, off: -24, texto: metros(L), titulo: 'LONGITUD MURO' })
+  f.push({ t: 'cota', x1: lg.x, y1: 16, x2: lg.x + lg.w, y2: 16, off: -14, texto: metros(lg.w), titulo: 'LENGÜETA' })
+  f.push({ t: 'cota', x1: 0, y1: 16, x2: L, y2: 16, off: -24, texto: metros(L), titulo: 'LONGITUD MURO' })
   const xd = L + 14
   f.push({ t: 'cota', x1: xd, y1: 0, x2: xd, y2: -A, off: 6, texto: metros(A) })
   f.push({ t: 'cota', x1: xd, y1: 0, x2: xd, y2: -N, off: 14, texto: metros(N) })
