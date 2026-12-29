@@ -150,8 +150,14 @@ export function Editor({ inicial, p, onSalir }: { inicial: Proyecto; p: Parametr
                   <CampoNumero valor={pr.tipoCambio} vacio min={0} decimales={4} placeholder={p.tipoCambio ? String(p.tipoCambio) : 'Falta'} onCambio={(v) => set('tipoCambio', v)} />
                 </Etiqueta>
               )}
-              <Etiqueta texto={`Flete especial (${pr.moneda})`}><CampoNumero valor={pr.flete} onCambio={(v) => set('flete', v ?? 0)} min={0} /></Etiqueta>
-              <Etiqueta texto={`Instalación (${pr.moneda})`} ayuda="En blanco = precio sugerido según el alto"><CampoNumero valor={pr.instalacion} vacio min={0} placeholder={String(instalacionSugerida ?? '')} onCambio={(v) => set('instalacion', v)} /></Etiqueta>
+              <Etiqueta texto={`Flete especial (${pr.moneda})`}><CampoNumero dinero valor={pr.flete} onCambio={(v) => set('flete', v ?? 0)} min={0} /></Etiqueta>
+              <div className="campo">
+                <span>Instalación ({pr.moneda})</span>
+                <CampoNumero dinero valor={pr.instalacion ?? instalacionSugerida} vacio min={0} placeholder="Escribí el costo" onCambio={(v) => set('instalacion', v)} />
+                {pr.instalacion === null
+                  ? instalacionSugerida !== null && <small>Sugerido según el alto. Escribí otro si cambia.</small>
+                  : instalacionSugerida !== null && <small>Escrito a mano. <button className="enlace chico" onClick={() => set('instalacion', null)}>Usar sugerido ({dinero(instalacionSugerida)})</button></small>}
+              </div>
               <Etiqueta texto="Tiempo de entrega" ayuda="En blanco = 1 panel por día hábil"><input value={pr.entrega} placeholder={textoSemanas(resumen.semanas)} onChange={(e) => set('entrega', e.target.value.toUpperCase())} /></Etiqueta>
               <Etiqueta texto="Tarimas"><CampoNumero valor={pr.tarimas} onCambio={(v) => set('tarimas', Math.round(v ?? 0))} decimales={0} min={0} /></Etiqueta>
               <Etiqueta texto="Módulos"><CampoNumero valor={pr.modulos} onCambio={(v) => set('modulos', Math.round(v ?? 0))} decimales={0} min={0} /></Etiqueta>
